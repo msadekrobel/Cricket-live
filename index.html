@@ -34,15 +34,35 @@
   <h1 class="text-4xl font-black font-oswald text-white mb-8">CRICKET PRO <span class="text-blue-500">AI</span></h1>
   <button @click="startNewMatchInit" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-black text-xl shadow-lg text-white mb-3 transition-transform active:scale-95">START NEW MATCH</button>
   <button v-if="savedMatchExists" @click="resumeMatch" class="w-full py-4 bg-orange-600 hover:bg-orange-500 rounded-xl font-black text-xl shadow-lg text-white transition-transform active:scale-95 mb-3">▶ RESUME MATCH</button>
-  <button @click="appState = 'knockout'" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-black text-lg shadow-lg text-white mb-3 transition-transform active:scale-95">🥊 KNOCKOUT TOURNAMENT</button>
-  <button @click="appState = 'group'" class="w-full py-3.5 bg-purple-600 hover:bg-purple-500 rounded-xl font-black text-lg shadow-lg text-white mb-2 transition-transform active:scale-95">🏆 GROUP TOURNAMENT</button>
+  <button @click="openKnockoutHub" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-black text-lg shadow-lg text-white mb-3 transition-transform active:scale-95">🥊 KNOCKOUT TOURNAMENT</button>
+  <button @click="openGroupHub" class="w-full py-3.5 bg-purple-600 hover:bg-purple-500 rounded-xl font-black text-lg shadow-lg text-white mb-2 transition-transform active:scale-95">🏆 GROUP TOURNAMENT</button>
   <div class="grid grid-cols-2 gap-3 mt-4 border-t border-slate-700 pt-6">
   <button @click="openHistory('player')" class="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold text-sm shadow text-blue-400 border border-slate-700 transition-colors">👤 PLAYER HISTORY</button>
   <button @click="openHistory('match')" class="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold text-sm shadow text-green-400 border border-slate-700 transition-colors">📊 MATCH HISTORY</button>
   </div> </div> </div> <div v-if="appState === 'knockout'" class="flex-1 flex flex-col p-4 overflow-y-auto custom-scrollbar items-center app-dark-bg">
   <div class="glass-panel p-6 rounded-2xl w-full max-w-2xl mx-auto border border-slate-700 shadow-xl my-auto"> <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-3">
   <h2 class="text-2xl font-black font-oswald text-indigo-400 tracking-widest uppercase">🥊 KNOCKOUT TOURNAMENT</h2>
-  <button @click="appState = 'home'" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">⬅ BACK</button> </div> <div v-if="!koData.started" class="space-y-4"> <div>
+  <button @click="koViewMode === 'list' ? (appState = 'home') : (koViewMode = 'list')" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">{{ koViewMode === 'list' ? '⬅ BACK' : '⬅ ALL KNOCKOUTS' }}</button> </div>
+  <div v-if="koViewMode === 'list'" class="space-y-4">
+  <button @click="startNewKoSetup" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-black text-base text-white shadow-lg transition-transform active:scale-95">+ CREATE NEW KNOCKOUT TOURNAMENT</button>
+  <div v-if="koTournaments.length === 0" class="bg-slate-900/70 border border-slate-800 rounded-xl p-8 text-center">
+  <p class="text-slate-400 font-bold text-sm">No knockout tournaments running yet.</p>
+  <p class="text-slate-500 text-xs mt-1">Create multiple knockout tournaments and manage them simultaneously.</p> </div>
+  <div v-else class="max-h-[60vh] overflow-y-auto custom-scrollbar space-y-3 pr-1">
+  <div v-for="t in koTournaments" :key="t.id" class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 space-y-3">
+  <div class="flex justify-between items-start gap-2">
+  <div class="min-w-0">
+  <div class="font-oswald text-xl font-black text-yellow-400 uppercase truncate">{{ t.name }}</div>
+  <div class="text-[11px] text-slate-400 font-bold mt-0.5">{{ t.teamCount }} Teams • {{ getKoStats(t).completed }}/{{ getKoStats(t).total }} Matches Completed</div>
+  <div v-if="getKoStats(t).champion" class="inline-block mt-1.5 px-2.5 py-0.5 bg-green-900/60 border border-green-500/40 rounded text-[11px] font-black text-green-300 uppercase">🏆 CHAMPION: {{ getKoStats(t).champion }}</div>
+  </div>
+  <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase shrink-0" :class="getKoStats(t).champion ? 'bg-green-900/60 text-green-300' : 'bg-indigo-900/70 text-indigo-300'">{{ getKoStats(t).champion ? 'COMPLETED' : 'RUNNING' }}</span>
+  </div>
+  <div class="flex gap-2 pt-2 border-t border-slate-800">
+  <button @click="openKoTournament(t.id)" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-black text-xs text-white shadow">▶ OPEN FIXTURES</button>
+  <button @click="deleteKoTournament(t.id)" class="px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-lg font-black text-xs text-white">DELETE</button>
+  </div> </div> </div> </div>
+  <div v-else-if="koViewMode === 'create' || !koData.started" class="space-y-4"> <div>
   <label class="text-xs text-slate-400 font-black uppercase mb-1 block">TOURNAMENT NAME</label>
   <input type="text" v-model="koData.name" class="w-full bg-black border border-slate-600 rounded-xl p-3 font-black text-white uppercase outline-none focus:border-indigo-500" placeholder="E.g. SUPER KNOCKOUT CUP">
   </div> <div> <label class="text-xs text-slate-400 font-black uppercase mb-2 block">SELECT TOTAL TEAMS</label> <div class="grid grid-cols-3 gap-3">
@@ -67,7 +87,27 @@
   </div> </div> </div> </div> </div> </div> </div> <div v-if="appState === 'group'" class="flex-1 flex flex-col p-4 overflow-y-auto custom-scrollbar items-center app-dark-bg">
   <div class="glass-panel p-6 rounded-2xl w-full max-w-2xl mx-auto border border-slate-700 shadow-xl my-auto"> <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-3">
   <h2 class="text-2xl font-black font-oswald text-purple-400 tracking-widest uppercase">🏆 GROUP TOURNAMENT</h2>
-  <button @click="appState = 'home'" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">⬅ BACK</button> </div> <div v-if="!grpData.started" class="space-y-4"> <div>
+  <button @click="grpViewMode === 'list' ? (appState = 'home') : (grpViewMode = 'list')" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">{{ grpViewMode === 'list' ? '⬅ BACK' : '⬅ ALL TOURNAMENTS' }}</button> </div>
+  <div v-if="grpViewMode === 'list'" class="space-y-4">
+  <button @click="startNewGrpSetup" class="w-full py-3.5 bg-purple-600 hover:bg-purple-500 rounded-xl font-black text-base text-white shadow-lg transition-transform active:scale-95">+ CREATE NEW GROUP TOURNAMENT</button>
+  <div v-if="grpTournaments.length === 0" class="bg-slate-900/70 border border-slate-800 rounded-xl p-8 text-center">
+  <p class="text-slate-400 font-bold text-sm">No group tournaments running yet.</p>
+  <p class="text-slate-500 text-xs mt-1">Create multiple group tournaments and track them side by side.</p> </div>
+  <div v-else class="max-h-[60vh] overflow-y-auto custom-scrollbar space-y-3 pr-1">
+  <div v-for="t in grpTournaments" :key="t.id" class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 space-y-3">
+  <div class="flex justify-between items-start gap-2">
+  <div class="min-w-0">
+  <div class="font-oswald text-xl font-black text-yellow-400 uppercase truncate">{{ t.name }}</div>
+  <div class="text-[11px] text-slate-400 font-bold mt-0.5">{{ t.groupCount }} Groups • {{ t.groupCount * t.teamsPerGroup }} Teams • {{ getGrpStats(t).completed }}/{{ getGrpStats(t).total }} Group Matches Done</div>
+  <div v-if="getGrpStats(t).champion" class="inline-block mt-1.5 px-2.5 py-0.5 bg-green-900/60 border border-green-500/40 rounded text-[11px] font-black text-green-300 uppercase">🏆 CHAMPION: {{ getGrpStats(t).champion }}</div>
+  </div>
+  <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase shrink-0" :class="getGrpStats(t).champion ? 'bg-green-900/60 text-green-300' : 'bg-purple-900/70 text-purple-300'">{{ getGrpStats(t).champion ? 'COMPLETED' : 'RUNNING' }}</span>
+  </div>
+  <div class="flex gap-2 pt-2 border-t border-slate-800">
+  <button @click="openGrpTournament(t.id)" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-black text-xs text-white shadow">▶ OPEN TOURNAMENT</button>
+  <button @click="deleteGrpTournament(t.id)" class="px-4 py-2.5 bg-red-600 hover:bg-red-500 rounded-lg font-black text-xs text-white">DELETE</button>
+  </div> </div> </div> </div>
+  <div v-else-if="grpViewMode === 'create' || !grpData.started" class="space-y-4"> <div>
   <label class="text-xs text-slate-400 font-black uppercase mb-1 block">TOURNAMENT NAME</label>
   <input type="text" v-model="grpData.name" class="w-full bg-black border border-slate-600 rounded-xl p-3 font-black text-white uppercase outline-none focus:border-purple-500" placeholder="E.g. CHAMPIONS LEAGUE">
   </div> <div class="grid grid-cols-3 gap-2"> <div> <label class="text-[10px] text-slate-400 font-black uppercase mb-1 block">TOTAL GROUPS</label>
@@ -372,44 +412,41 @@
   <div v-if="activeModal === 'fielderSelect'" class="fixed inset-0 bg-black/95 flex items-center justify-center z-[1000] p-4">
   <div class="glass-panel p-6 rounded-2xl w-full max-w-sm border-2 border-red-900/50 animate-pop"> <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
   <button @click="activeModal = tempSetup.extraOutType ? 'extras' : 'out'; tempSetup.extraOutType = ''" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">⬅ BACK</button>
-  <h2 class="text-2xl font-black text-red-500 text-center font-oswald tracking-widest uppercase">{{ tempSetup.extraOutType ? tempSetup.extraOutType.toUpperCase() + ' + ' + tempSetup.extraOutBonus + ' RUN OUT' : tempSetup.wType + '!' }}</h2> <span class="w-12"></span> </div>
+  <h2 class="text-2xl font-black text-red-500 text-center font-oswald tracking-widest uppercase">{{ tempSetup.extraOutType ? (tempSetup.extraOutType === 'runout' ? 'RUN + ' + tempSetup.extraOutBonus + ' RUN OUT' : (tempSetup.extraOutType === 'b' ? 'BYE' : tempSetup.extraOutType.toUpperCase()) + ' + ' + tempSetup.extraOutBonus + ' RUN OUT') : tempSetup.wType + '!' }}</h2> <span class="w-12"></span> </div>
   <select v-model="tempSetup.fielder" class="w-full bg-black border-2 border-slate-600 rounded-xl p-3.5 font-black uppercase text-white mb-2.5 outline-none focus:border-white">
   <option value="" disabled>Select Fielder from Squad ▾</option> <option v-for="f in fieldingSquadList" :key="f" :value="f">{{f}}</option> </select>
   <input type="text" list="savedPlayersList" v-model="tempSetup.fielder" placeholder="Or Type / Edit Fielder Name..." class="w-full bg-slate-950 border-2 border-slate-600 rounded-xl p-3.5 text-sm font-black uppercase text-yellow-300 mb-5 outline-none focus:border-yellow-400">
   <div class="flex gap-3"> <button @click="activeModal = tempSetup.extraOutType ? 'extras' : 'out'; tempSetup.extraOutType = ''" class="flex-1 py-4 bg-slate-700 text-white rounded-xl font-black">⬅ BACK</button>
   <button @click="confirmWicketWithFielder" :disabled="!tempSetup.fielder" class="flex-1 py-4 bg-red-600 disabled:opacity-50 text-white rounded-xl font-black">CONFIRM</button> </div> </div> </div>
   <div v-if="activeModal === 'extras'" class="fixed inset-0 bg-black/80 flex items-end sm:items-center justify-center z-[1000] p-0 sm:p-4">
-  <div v-if="extraType === 'wd' || extraType === 'nb'" class="bg-white text-slate-900 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl animate-pop">
+  <div class="bg-white text-slate-900 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl animate-pop">
   <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4"></div>
   <div class="flex items-center justify-between mb-4">
   <div class="flex items-center gap-2.5">
-  <svg class="w-7 h-7 text-orange-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
-  <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{{ extraType === 'wd' ? 'Wide Ball (WD)' : 'No Ball (NB)' }}</h2>
+  <svg class="w-7 h-7 shrink-0" :class="extraType === 'runout' ? 'text-red-600' : 'text-orange-500'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+  <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{{ extraModalTitle }}</h2>
   </div>
-  <button @click="activeModal = ''" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-black text-xs">⬅ BACK</button>
+  <button @click="activeModal = extraType === 'runout' ? 'out' : ''" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-black text-xs">⬅ BACK</button>
   </div>
+  <template v-if="extraType !== 'runout'">
   <div class="text-sm font-bold text-slate-500 mb-3">Regular Delivery (Runs)</div>
   <div class="grid grid-cols-4 gap-2.5 mb-5">
-  <button v-for="b in (extraType === 'wd' ? [0,1,2,3,4] : [0,1,2,3,4,6])" :key="'reg_'+b" @click="handleExtra(b)" class="py-3.5 bg-[#eaf4ff] hover:bg-[#dbeafe] active:scale-95 border border-[#93c5fd] rounded-2xl font-black text-sm sm:text-base text-[#0f4c81] shadow-sm transition-all">
-  {{ extraType.toUpperCase() }} + {{ b }}
+  <button v-for="b in extraRegularOptions" :key="'reg_'+b" @click="handleExtra(b)" class="py-3.5 bg-[#eaf4ff] hover:bg-[#dbeafe] active:scale-95 border border-[#93c5fd] rounded-2xl font-black text-sm sm:text-base text-[#0f4c81] shadow-sm transition-all">
+  {{ extraModalPrefix }} + {{ b }}
   </button>
   </div>
+  </template>
   <div class="flex items-center gap-2 text-sm font-bold text-[#e11d48] mb-3">
   <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] inline-block"></span>
-  <span>{{ extraType.toUpperCase() }} + Run Out (Wicket)</span>
+  <span>{{ extraType === 'runout' ? 'Run + Run Out (Wicket)' : extraModalPrefix + ' + Run Out (Wicket)' }}</span>
   </div>
   <div class="grid grid-cols-3 gap-2.5 mb-2">
   <button v-for="b in [0,1,2,3,4]" :key="'out_'+b" @click="handleExtraRunOut(b)" class="py-3.5 px-2 bg-[#fff1f2] hover:bg-[#ffe4e6] active:scale-95 border border-[#fca5a5] rounded-2xl font-black text-xs sm:text-sm text-[#991b1b] flex items-center justify-center gap-1.5 shadow-sm transition-all">
-  <span>{{ extraType.toUpperCase() }} + {{ b }}</span>
+  <span>{{ extraModalPrefix }} + {{ b }}</span>
   <span class="bg-[#dc2626] text-white text-[10px] font-black px-1.5 py-0.5 rounded uppercase leading-none">OUT</span>
   </button>
   </div>
-  </div>
-  <div v-else class="glass-panel p-6 rounded-2xl w-full max-w-sm border-2 border-orange-900/50 animate-pop m-4"> <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-2">
-  <button @click="activeModal = ''" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">⬅ BACK</button>
-  <h2 class="text-2xl font-black text-orange-400 text-center uppercase font-oswald tracking-widest">{{ extraType }} RUNS</h2> <span class="w-12"></span> </div> <div class="grid grid-cols-4 gap-3 mb-6">
-  <button v-for="r in (extraType === 'lb' ? [1,2,3,4,5] : [1,2,3,4])" :key="r" @click="handleExtra(r)" class="py-5 bg-slate-800 rounded-xl font-black text-2xl border border-slate-600 text-white active:bg-slate-700">{{r}}</button>
-  </div> <button @click="activeModal = ''" class="w-full py-4 bg-slate-700 text-white rounded-xl font-black">⬅ BACK</button> </div> </div>
+  </div> </div>
   <div v-if="activeModal === 'dls'" class="fixed inset-0 bg-black/95 flex items-center justify-center z-[1000] p-4">
   <div class="glass-panel p-6 rounded-2xl w-full max-w-sm border-2 border-purple-900/50 animate-pop text-center"> <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
   <button @click="activeModal = ''" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">⬅ BACK</button>
@@ -717,77 +754,394 @@
     }; const executeConfirmAction = () => { customConfirm.show = false; if (typeof customConfirm.onConfirm === 'function') { customConfirm.onConfirm(); } }; const historyType = ref('');
     const previousModal = ref(''); const selectedPlayerStats = ref(null); const postMatchTab = ref('inn1'); const scorecardTab = ref('all'); const commTab = ref('inn1');
     const outSummaryPopup = reactive({ show: false, name: '', dismissal: '', runs: 0, balls: 0 }); const playerProfilePopup = reactive({ show: false, type: '', name: '', role: '', stats: '' });
-    
+
+    const extraModalTitle = computed(() => {
+      if (extraType.value === 'wd') return 'Wide Ball (WD)';
+      if (extraType.value === 'nb') return 'No Ball (NB)';
+      if (extraType.value === 'lb') return 'Leg Bye (LB)';
+      if (extraType.value === 'b') return 'Bye (BYE)';
+      if (extraType.value === 'runout') return 'Run Out (Wicket)';
+      return (extraType.value || '').toUpperCase();
+    });
+    const extraModalPrefix = computed(() => {
+      if (extraType.value === 'wd') return 'WD';
+      if (extraType.value === 'nb') return 'NB';
+      if (extraType.value === 'lb') return 'LB';
+      if (extraType.value === 'b') return 'BYE';
+      if (extraType.value === 'runout') return 'RUN';
+      return (extraType.value || '').toUpperCase();
+    });
+    const extraRegularOptions = computed(() => {
+      if (extraType.value === 'wd') return [0, 1, 2, 3, 4];
+      if (extraType.value === 'nb') return [0, 1, 2, 3, 4, 6];
+      if (extraType.value === 'lb') return [1, 2, 3, 4, 5];
+      if (extraType.value === 'b') return [1, 2, 3, 4];
+      return [];
+    });
+
     const overlayInn1Data = computed(() => { if (match.innings1Data) return match.innings1Data; return { battingTeam: match.battingTeam || setupData.home || 'TEAM 1',
     bowlingTeam: match.bowlingTeam || setupData.away || 'TEAM 2', runs: match.runs || 0, wickets: match.wickets || 0, overs: match.overs || 0, balls: match.balls || 0, battingStats: match.battingStats || {},
     bowlingStats: match.bowlingStats || {} }; }); const overlayInn2Data = computed(() => { if (match.innings1Data) { return { battingTeam: match.battingTeam || setupData.away || 'TEAM 2',
     bowlingTeam: match.bowlingTeam || setupData.home || 'TEAM 1', runs: match.runs || 0, wickets: match.wickets || 0, overs: match.overs || 0, balls: match.balls || 0, battingStats: match.battingStats || {},
     bowlingStats: match.bowlingStats || {} }; } return { battingTeam: match.bowlingTeam || setupData.away || 'TEAM 2', bowlingTeam: match.battingTeam || setupData.home || 'TEAM 1', runs: 0, wickets: 0, overs: 0,
     balls: 0, battingStats: {}, bowlingStats: {} }; }); const activeTourneyMatch = ref(null); const tourneyWinnerSelect = ref('AUTO'); const grpTab = ref('table');
-    const savedKo = safeStorage.getJSON('cricketKoTournament', null); const koData = reactive({ name: 'KNOCKOUT CUP', teamCount: 16, started: false,
-    teams: Array.from({ length: 16 }, (_, i) => `TEAM ${i + 1}`), rounds: [], ...(savedKo && typeof savedKo === 'object' ? savedKo : {})
-    }); if (!Array.isArray(koData.teams)) koData.teams = Array.from({ length: koData.teamCount || 16 }, (_, i) => `TEAM ${i + 1}`); if (!Array.isArray(koData.rounds)) koData.rounds = [];
-    const savedGrp = safeStorage.getJSON('cricketGrpTournament', null); const grpData = reactive({ name: 'CHAMPIONS GROUP TOURNAMENT', groupCount: 4, teamsPerGroup: 4, qualifiersPerGroup: 2, started: false,
-    groups: [], matches: [], playoffRounds: [], ...(savedGrp && typeof savedGrp === 'object' ? savedGrp : {})
-    }); if (!Array.isArray(grpData.groups)) grpData.groups = []; if (!Array.isArray(grpData.matches)) grpData.matches = []; if (!Array.isArray(grpData.playoffRounds)) grpData.playoffRounds = [];
-    const saveKoState = () => safeStorage.setItem('cricketKoTournament', JSON.stringify(koData)); const saveGrpState = () => safeStorage.setItem('cricketGrpTournament', JSON.stringify(grpData));
-    const setKoTeamCount = (cnt) => { koData.teamCount = cnt; koData.teams = Array.from({ length: cnt }, (_, i) => koData.teams[i] || `TEAM ${i + 1}`); }; const propagateKoWinners = () => {
-    if (!koData.rounds || !koData.rounds.length) return; for (let rIdx = 0; rIdx < koData.rounds.length - 1; rIdx++) { const currMatches = koData.rounds[rIdx].matches;
-    const nextMatches = koData.rounds[rIdx + 1].matches; currMatches.forEach((m, mIdx) => { if (m.winner && nextMatches[Math.floor(mIdx / 2)]) {
-    if (mIdx % 2 === 0) nextMatches[Math.floor(mIdx / 2)].teamA = m.winner; else nextMatches[Math.floor(mIdx / 2)].teamB = m.winner; } }); } saveKoState(); }; const generateKoFixtures = () => {
-    const n = koData.teamCount;
-    const titles = n === 32 ? ['ROUND OF 32', 'ROUND OF 16', 'QUARTER FINALS', 'SEMI FINALS', 'FINAL'] : n === 16 ? ['ROUND OF 16', 'QUARTER FINALS', 'SEMI FINALS', 'FINAL'] : ['QUARTER FINALS', 'SEMI FINALS', 'FINAL'];
-    const rounds = []; let mCount = n / 2; const today = new Date().toISOString().slice(0, 10); titles.forEach((title, rIdx) => { const matches = [];
-    for (let i = 0; i < mCount; i++) { matches.push({ id: `ko_${rIdx}_${i}`, teamA: rIdx === 0 ? (koData.teams[i * 2] || `TEAM ${i * 2 + 1}`).trim().toUpperCase() : 'TBD', teamB: rIdx === 0 ? (koData.teams[i * 2 + 1] || `TEAM ${i * 2 + 2}`).trim().toUpperCase() : 'TBD', date: today, time: '15:00', winner: null }); }
-    rounds.push({ title, matches }); mCount = mCount / 2; }); koData.rounds = rounds; koData.started = true; saveKoState(); }; const resetKoTournament = () => { askConfirm('Reset Knockout Tournament?', () => {
-    koData.started = false; koData.rounds = []; saveKoState(); }); }; const initGroupSetupTeams = () => { const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-    grpData.groups = Array.from({ length: grpData.groupCount }, (_, gIdx) => ({ name: `GROUP ${letters[gIdx]}`,
-    teams: Array.from({ length: grpData.teamsPerGroup }, (__, tIdx) => ({ name: `G${letters[gIdx]} TEAM ${tIdx + 1}`, p: 0, w: 0, l: 0, t: 0, pts: 0, rf: 0, of: 0, ra: 0, oa: 0, nrr: 0 }))
-    })); }; if (!grpData.groups || grpData.groups.length === 0) initGroupSetupTeams();
+
+    const defaultKoTemplate = (idx = 1) => ({
+      id: 'ko_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      name: idx > 1 ? `KNOCKOUT CUP ${idx}` : 'KNOCKOUT CUP',
+      teamCount: 16,
+      started: false,
+      teams: Array.from({ length: 16 }, (_, i) => `TEAM ${i + 1}`),
+      rounds: []
+    });
+    const loadInitialKoList = () => {
+      const list = safeStorage.getJSON('cricketKoTournaments', null);
+      if (Array.isArray(list)) return list;
+      const legacy = safeStorage.getJSON('cricketKoTournament', null);
+      if (legacy && typeof legacy === 'object' && legacy.started) {
+        const migrated = { ...defaultKoTemplate(1), ...legacy, id: legacy.id || ('ko_legacy_' + Date.now()) };
+        if (!Array.isArray(migrated.teams)) migrated.teams = Array.from({ length: migrated.teamCount || 16 }, (_, i) => `TEAM ${i + 1}`);
+        if (!Array.isArray(migrated.rounds)) migrated.rounds = [];
+        safeStorage.setItem('cricketKoTournaments', JSON.stringify([migrated]));
+        return [migrated];
+      }
+      return [];
+    };
+    const koTournaments = ref(loadInitialKoList());
+    const activeKoId = ref(null);
+    const koViewMode = ref('list');
+    const koData = reactive(defaultKoTemplate(1));
+
+    const defaultGrpTemplate = (idx = 1) => ({
+      id: 'grp_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      name: idx > 1 ? `CHAMPIONS GROUP TOURNAMENT ${idx}` : 'CHAMPIONS GROUP TOURNAMENT',
+      groupCount: 4,
+      teamsPerGroup: 4,
+      qualifiersPerGroup: 2,
+      started: false,
+      groups: [],
+      matches: [],
+      playoffRounds: []
+    });
+    const loadInitialGrpList = () => {
+      const list = safeStorage.getJSON('cricketGrpTournaments', null);
+      if (Array.isArray(list)) return list;
+      const legacy = safeStorage.getJSON('cricketGrpTournament', null);
+      if (legacy && typeof legacy === 'object' && legacy.started) {
+        const migrated = { ...defaultGrpTemplate(1), ...legacy, id: legacy.id || ('grp_legacy_' + Date.now()) };
+        if (!Array.isArray(migrated.groups)) migrated.groups = [];
+        if (!Array.isArray(migrated.matches)) migrated.matches = [];
+        if (!Array.isArray(migrated.playoffRounds)) migrated.playoffRounds = [];
+        safeStorage.setItem('cricketGrpTournaments', JSON.stringify([migrated]));
+        return [migrated];
+      }
+      return [];
+    };
+    const grpTournaments = ref(loadInitialGrpList());
+    const activeGrpId = ref(null);
+    const grpViewMode = ref('list');
+    const grpData = reactive(defaultGrpTemplate(1));
+
+    const persistKoList = () => safeStorage.setItem('cricketKoTournaments', JSON.stringify(koTournaments.value));
+    const persistGrpList = () => safeStorage.setItem('cricketGrpTournaments', JSON.stringify(grpTournaments.value));
+
+    const saveKoState = () => {
+      if (activeKoId.value) {
+        const idx = koTournaments.value.findIndex(t => t.id === activeKoId.value);
+        const snap = JSON.parse(JSON.stringify(koData));
+        if (idx >= 0) koTournaments.value[idx] = snap;
+        else if (koData.started) koTournaments.value.unshift(snap);
+      }
+      persistKoList();
+    };
+    const saveGrpState = () => {
+      if (activeGrpId.value) {
+        const idx = grpTournaments.value.findIndex(t => t.id === activeGrpId.value);
+        const snap = JSON.parse(JSON.stringify(grpData));
+        if (idx >= 0) grpTournaments.value[idx] = snap;
+        else if (grpData.started) grpTournaments.value.unshift(snap);
+      }
+      persistGrpList();
+    };
+
+    const openKnockoutHub = () => { koViewMode.value = 'list'; appState.value = 'knockout'; };
+    const startNewKoSetup = () => {
+      const fresh = defaultKoTemplate(koTournaments.value.length + 1);
+      Object.assign(koData, fresh);
+      activeKoId.value = fresh.id;
+      koViewMode.value = 'create';
+    };
+    const openKoTournament = (id) => {
+      const found = koTournaments.value.find(t => t.id === id);
+      if (!found) return;
+      Object.assign(koData, JSON.parse(JSON.stringify(found)));
+      if (!Array.isArray(koData.teams)) koData.teams = Array.from({ length: koData.teamCount || 16 }, (_, i) => `TEAM ${i + 1}`);
+      if (!Array.isArray(koData.rounds)) koData.rounds = [];
+      activeKoId.value = found.id;
+      koViewMode.value = found.started ? 'detail' : 'create';
+    };
+    const deleteKoTournament = (id) => {
+      askConfirm('Delete this Knockout Tournament permanently?', () => {
+        koTournaments.value = koTournaments.value.filter(t => t.id !== id);
+        if (activeKoId.value === id) activeKoId.value = null;
+        persistKoList();
+      });
+    };
+    const getKoStats = (t) => {
+      const rounds = Array.isArray(t?.rounds) ? t.rounds : [];
+      let total = 0, completed = 0;
+      rounds.forEach(r => (r.matches || []).forEach(m => { total++; if (m.winner) completed++; }));
+      const finalRound = rounds[rounds.length - 1];
+      const champion = finalRound && finalRound.matches && finalRound.matches[0] ? finalRound.matches[0].winner : null;
+      return { total, completed, champion };
+    };
+
+    const setKoTeamCount = (cnt) => { koData.teamCount = cnt; koData.teams = Array.from({ length: cnt }, (_, i) => koData.teams[i] || `TEAM ${i + 1}`); };
+    const propagateKoWinnersFor = (targetKo) => {
+      if (!targetKo || !targetKo.rounds || !targetKo.rounds.length) return;
+      for (let rIdx = 0; rIdx < targetKo.rounds.length - 1; rIdx++) {
+        const currMatches = targetKo.rounds[rIdx].matches;
+        const nextMatches = targetKo.rounds[rIdx + 1].matches;
+        currMatches.forEach((m, mIdx) => {
+          if (m.winner && nextMatches[Math.floor(mIdx / 2)]) {
+            if (mIdx % 2 === 0) nextMatches[Math.floor(mIdx / 2)].teamA = m.winner;
+            else nextMatches[Math.floor(mIdx / 2)].teamB = m.winner;
+          }
+        });
+      }
+    };
+    const propagateKoWinners = () => { propagateKoWinnersFor(koData); saveKoState(); };
+    const generateKoFixtures = () => {
+      const n = koData.teamCount;
+      const titles = n === 32 ? ['ROUND OF 32', 'ROUND OF 16', 'QUARTER FINALS', 'SEMI FINALS', 'FINAL'] : n === 16 ? ['ROUND OF 16', 'QUARTER FINALS', 'SEMI FINALS', 'FINAL'] : ['QUARTER FINALS', 'SEMI FINALS', 'FINAL'];
+      const rounds = []; let mCount = n / 2; const today = new Date().toISOString().slice(0, 10);
+      titles.forEach((title, rIdx) => {
+        const matches = [];
+        for (let i = 0; i < mCount; i++) {
+          matches.push({ id: `ko_${rIdx}_${i}`, teamA: rIdx === 0 ? (koData.teams[i * 2] || `TEAM ${i * 2 + 1}`).trim().toUpperCase() : 'TBD', teamB: rIdx === 0 ? (koData.teams[i * 2 + 1] || `TEAM ${i * 2 + 2}`).trim().toUpperCase() : 'TBD', date: today, time: '15:00', winner: null });
+        }
+        rounds.push({ title, matches }); mCount = mCount / 2;
+      });
+      if (!koData.id) koData.id = 'ko_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      activeKoId.value = koData.id;
+      koData.name = (koData.name || 'KNOCKOUT CUP').trim().toUpperCase();
+      koData.rounds = rounds; koData.started = true; koViewMode.value = 'detail';
+      saveKoState();
+    };
+    const resetKoTournament = () => {
+      askConfirm('Reset this Knockout Tournament?', () => {
+        koData.started = false; koData.rounds = []; koViewMode.value = 'create';
+        if (activeKoId.value) {
+          koTournaments.value = koTournaments.value.filter(t => t.id !== activeKoId.value);
+          persistKoList();
+        }
+      });
+    };
+
+    const initGroupSetupTeams = () => {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+      grpData.groups = Array.from({ length: grpData.groupCount }, (_, gIdx) => ({
+        name: `GROUP ${letters[gIdx]}`,
+        teams: Array.from({ length: grpData.teamsPerGroup }, (__, tIdx) => ({ name: `G${letters[gIdx]} TEAM ${tIdx + 1}`, p: 0, w: 0, l: 0, t: 0, pts: 0, rf: 0, of: 0, ra: 0, oa: 0, nrr: 0 }))
+      }));
+    };
+    if (!grpData.groups || grpData.groups.length === 0) initGroupSetupTeams();
+
+    const openGroupHub = () => { grpViewMode.value = 'list'; appState.value = 'group'; };
+    const startNewGrpSetup = () => {
+      const fresh = defaultGrpTemplate(grpTournaments.value.length + 1);
+      Object.assign(grpData, fresh);
+      activeGrpId.value = fresh.id;
+      initGroupSetupTeams();
+      grpTab.value = 'table';
+      grpViewMode.value = 'create';
+    };
+    const openGrpTournament = (id) => {
+      const found = grpTournaments.value.find(t => t.id === id);
+      if (!found) return;
+      Object.assign(grpData, JSON.parse(JSON.stringify(found)));
+      if (!Array.isArray(grpData.groups)) grpData.groups = [];
+      if (!Array.isArray(grpData.matches)) grpData.matches = [];
+      if (!Array.isArray(grpData.playoffRounds)) grpData.playoffRounds = [];
+      activeGrpId.value = found.id;
+      grpTab.value = 'table';
+      grpViewMode.value = found.started ? 'detail' : 'create';
+    };
+    const deleteGrpTournament = (id) => {
+      askConfirm('Delete this Group Tournament permanently?', () => {
+        grpTournaments.value = grpTournaments.value.filter(t => t.id !== id);
+        if (activeGrpId.value === id) activeGrpId.value = null;
+        persistGrpList();
+      });
+    };
+    const getGrpStats = (t) => {
+      const matches = Array.isArray(t?.matches) ? t.matches : [];
+      const total = matches.length;
+      const completed = matches.filter(m => m.status === 'ENDED').length;
+      const poRounds = Array.isArray(t?.playoffRounds) ? t.playoffRounds : [];
+      const finalRound = poRounds[poRounds.length - 1];
+      const champion = finalRound && finalRound.matches && finalRound.matches[0] ? finalRound.matches[0].winner : null;
+      return { total, completed, champion };
+    };
+
     const groupPlayoffPathText = computed(() => { const q = grpData.groupCount * grpData.qualifiersPerGroup; if (q === 16) return 'ROUND OF 16 ➔ QUARTER FINAL ➔ SEMI FINAL ➔ FINAL'; return 'QUARTER FINAL ➔ SEMI FINAL ➔ FINAL'; });
-    const getSortedGroupTeams = (g) => [...g.teams].sort((a, b) => b.pts - a.pts || (b.nrr || 0) - (a.nrr || 0)); const syncGroupPlayoffBracket = () => { const qualifiers = []; grpData.groups.forEach(g => {
-    const sorted = getSortedGroupTeams(g); const hasPlayed = g.teams.some(t => t.p > 0);
-    for (let i = 0; i < grpData.qualifiersPerGroup; i++) { qualifiers.push(hasPlayed && sorted[i] ? sorted[i].name.trim().toUpperCase() : 'TBD'); } }); const rawQ = qualifiers.length;
-    const titles = rawQ === 16 ? ['ROUND OF 16', 'QUARTER FINALS', 'SEMI FINALS', 'FINAL'] : ['QUARTER FINALS', 'SEMI FINALS', 'FINAL'];
-    const bracketTeams = rawQ === 16 ? qualifiers : (rawQ === 8 ? qualifiers : Array.from({ length: 8 }, (_, idx) => qualifiers[idx] || (idx < rawQ ? 'TBD' : 'BYE')));
-    const today = new Date().toISOString().slice(0, 10); if (!grpData.playoffRounds || grpData.playoffRounds.length !== titles.length) { const rounds = []; let mCount = bracketTeams.length / 2;
-    titles.forEach((title, rIdx) => { const matches = [];
-    for (let i = 0; i < mCount; i++) { matches.push({ id: `gpo_${rIdx}_${i}`, teamA: rIdx === 0 ? (bracketTeams[i * 2] || 'TBD') : 'TBD', teamB: rIdx === 0 ? (bracketTeams[i * 2 + 1] || 'TBD') : 'TBD', date: today, time: '16:00', winner: null }); }
-    rounds.push({ title, matches }); mCount = mCount / 2; }); grpData.playoffRounds = rounds; } else { const firstRound = grpData.playoffRounds[0]; if (firstRound && firstRound.matches) {
-    for (let i = 0; i < firstRound.matches.length; i++) { if (!firstRound.matches[i].winner || firstRound.matches[i].teamB === 'BYE') {
-    firstRound.matches[i].teamA = bracketTeams[i * 2] || 'TBD'; firstRound.matches[i].teamB = bracketTeams[i * 2 + 1] || 'TBD';
-    if (firstRound.matches[i].teamA !== 'TBD' && firstRound.matches[i].teamA !== 'BYE' && firstRound.matches[i].teamB === 'BYE') firstRound.matches[i].winner = firstRound.matches[i].teamA; } } } }
-    for (let rIdx = 0; rIdx < grpData.playoffRounds.length - 1; rIdx++) { const currMatches = grpData.playoffRounds[rIdx].matches; const nextMatches = grpData.playoffRounds[rIdx + 1].matches;
-    currMatches.forEach((m, mIdx) => { if (m.teamA !== 'TBD' && m.teamA !== 'BYE' && m.teamB === 'BYE') m.winner = m.teamA;
-    if (m.winner && nextMatches[Math.floor(mIdx / 2)]) { if (mIdx % 2 === 0) nextMatches[Math.floor(mIdx / 2)].teamA = m.winner; else nextMatches[Math.floor(mIdx / 2)].teamB = m.winner; } }); } saveGrpState(); };
-    const startGroupTournamentNow = () => { const matches = []; const today = new Date().toISOString().slice(0, 10); grpData.groups.forEach((g, gIdx) => {
-    g.teams.forEach(t => { t.name = (t.name || '').trim().toUpperCase(); }); for (let i = 0; i < g.teams.length; i++) {
-    for (let j = i + 1; j < g.teams.length; j++) { matches.push({ id: `grp_${gIdx}_${i}_${j}`, groupIdx: gIdx, groupName: g.name, teamA: g.teams[i].name, teamB: g.teams[j].name, date: today, time: '14:00', status: 'PENDING', resultText: '' }); }
-    } }); grpData.matches = matches; grpData.playoffRounds = []; grpData.started = true; syncGroupPlayoffBracket(); saveGrpState(); }; const resetGroupTournamentNow = () => {
-    askConfirm('Reset Group Tournament?', () => { grpData.started = false; grpData.playoffRounds = []; initGroupSetupTeams(); saveGrpState(); }); }; const launchTournamentMatch = (mode, rIdx, mIdx, mObj) => {
-    activeTourneyMatch.value = { mode, rIdx, mIdx }; Object.assign(match, defaultMatchState()); match.id = 'match_' + Date.now();
-    Object.assign(setupData, { home: mObj.teamA, away: mObj.teamB, overs: 20, tossWinner: '', decision: '' });
-    Object.assign(squads, { home: Array(11).fill(''), away: Array(11).fill(''), homeSub: '', awaySub: '' }); loadTeamMemory(mObj.teamA, true); loadTeamMemory(mObj.teamB, false);
-    tourneyWinnerSelect.value = 'AUTO'; safeStorage.removeItem('cricketCurrentMatch'); savedMatchExists.value = false; appState.value = 'setup'; }; const processTournamentAutoAdvance = (explicitWinner = null) => {
-    if (!activeTourneyMatch.value) return null; const { mode, rIdx, mIdx } = activeTourneyMatch.value; let winChoice = explicitWinner; if (!winChoice || winChoice === 'AUTO') {
-    if (match.innings === 2 && match.target > 0) { if (match.runs >= match.target) winChoice = match.battingTeam; else if (match.runs === match.target - 1) winChoice = 'TIE'; else winChoice = match.bowlingTeam;
-    } else winChoice = match.runs > 0 ? match.battingTeam : setupData.home; } if (mode === 'ko') { const m = koData.rounds[rIdx]?.matches[mIdx];
-    if (m) { m.winner = (winChoice === 'TIE' ? m.teamA : winChoice).trim().toUpperCase(); propagateKoWinners(); } return 'knockout'; } else if (mode === 'grp-league') { const m = grpData.matches[mIdx];
-    if (m && m.status !== 'ENDED') { m.status = 'ENDED'; const g = grpData.groups[m.groupIdx]; const norm = (s) => (s || '').trim().toUpperCase();
-    const tA = g.teams.find(t => norm(t.name) === norm(m.teamA)); const tB = g.teams.find(t => norm(t.name) === norm(m.teamB)); if (tA && tB) { tA.p += 1; tB.p += 1;
-    const inn1Runs = match.innings1Data ? match.innings1Data.runs : 0; const inn1Overs = match.innings1Data ? (match.innings1Data.overs + match.innings1Data.balls/6) : 0;
-    const inn2Runs = match.runs; const inn2Overs = (match.overs + match.balls/6) || 0.166; const totalOvers = Number(setupData.overs);
-    let aRunsFor=0, aOversFor=0, aRunsAgn=0, aOversAgn=0; let bRunsFor=0, bOversFor=0, bRunsAgn=0, bOversAgn=0; if (norm(match.battingTeam) === norm(m.teamB)) {
-    bRunsFor = inn2Runs; bOversFor = inn2Overs; bRunsAgn = inn1Runs; bOversAgn = match.innings1Data?.wickets===10?totalOvers:inn1Overs;
-    aRunsFor = inn1Runs; aOversFor = match.innings1Data?.wickets===10?totalOvers:inn1Overs; aRunsAgn = inn2Runs; aOversAgn = inn2Overs; } else {
-    aRunsFor = inn2Runs; aOversFor = inn2Overs; aRunsAgn = inn1Runs; aOversAgn = match.innings1Data?.wickets===10?totalOvers:inn1Overs;
-    bRunsFor = inn1Runs; bOversFor = match.innings1Data?.wickets===10?totalOvers:inn1Overs; bRunsAgn = inn2Runs; bOversAgn = inn2Overs; }
-    tA.rf += aRunsFor; tA.of += aOversFor; tA.ra += aRunsAgn; tA.oa += aOversAgn; tB.rf += bRunsFor; tB.of += bOversFor; tB.ra += bRunsAgn; tB.oa += bOversAgn;
-    tA.nrr = (tA.rf / Math.max(1, tA.of)) - (tA.ra / Math.max(1, tA.oa)); tB.nrr = (tB.rf / Math.max(1, tB.of)) - (tB.ra / Math.max(1, tB.oa));
-    if (winChoice === 'TIE') { tA.t += 1; tB.t += 1; tA.pts += 1; tB.pts += 1; m.resultText = 'TIED (1 PT EACH)'; }
-    else if (norm(winChoice) === norm(m.teamA)) { tA.w += 1; tB.l += 1; tA.pts += 2; m.resultText = `${m.teamA} WON (+2 PTS)`; } else { tB.w += 1; tA.l += 1; tB.pts += 2; m.resultText = `${m.teamB} WON (+2 PTS)`; }
-    } syncGroupPlayoffBracket(); saveGrpState(); } return 'group'; } else if (mode === 'grp-playoff') { const m = grpData.playoffRounds[rIdx]?.matches[mIdx];
-    if (m) { m.winner = (winChoice === 'TIE' ? m.teamA : winChoice).trim().toUpperCase(); syncGroupPlayoffBracket(); } grpTab.value = 'playoffs'; return 'group'; } return null; };
+    const getSortedGroupTeams = (g) => [...g.teams].sort((a, b) => b.pts - a.pts || (b.nrr || 0) - (a.nrr || 0));
+    const syncGroupPlayoffBracketFor = (targetGrp) => {
+      if (!targetGrp) return;
+      const qualifiers = [];
+      (targetGrp.groups || []).forEach(g => {
+        const sorted = getSortedGroupTeams(g);
+        const hasPlayed = g.teams.some(t => t.p > 0);
+        for (let i = 0; i < targetGrp.qualifiersPerGroup; i++) {
+          qualifiers.push(hasPlayed && sorted[i] ? sorted[i].name.trim().toUpperCase() : 'TBD');
+        }
+      });
+      const rawQ = qualifiers.length;
+      const titles = rawQ === 16 ? ['ROUND OF 16', 'QUARTER FINALS', 'SEMI FINALS', 'FINAL'] : ['QUARTER FINALS', 'SEMI FINALS', 'FINAL'];
+      const bracketTeams = rawQ === 16 ? qualifiers : (rawQ === 8 ? qualifiers : Array.from({ length: 8 }, (_, idx) => qualifiers[idx] || (idx < rawQ ? 'TBD' : 'BYE')));
+      const today = new Date().toISOString().slice(0, 10);
+      if (!targetGrp.playoffRounds || targetGrp.playoffRounds.length !== titles.length) {
+        const rounds = []; let mCount = bracketTeams.length / 2;
+        titles.forEach((title, rIdx) => {
+          const matches = [];
+          for (let i = 0; i < mCount; i++) {
+            matches.push({ id: `gpo_${rIdx}_${i}`, teamA: rIdx === 0 ? (bracketTeams[i * 2] || 'TBD') : 'TBD', teamB: rIdx === 0 ? (bracketTeams[i * 2 + 1] || 'TBD') : 'TBD', date: today, time: '16:00', winner: null });
+          }
+          rounds.push({ title, matches }); mCount = mCount / 2;
+        });
+        targetGrp.playoffRounds = rounds;
+      } else {
+        const firstRound = targetGrp.playoffRounds[0];
+        if (firstRound && firstRound.matches) {
+          for (let i = 0; i < firstRound.matches.length; i++) {
+            if (!firstRound.matches[i].winner || firstRound.matches[i].teamB === 'BYE') {
+              firstRound.matches[i].teamA = bracketTeams[i * 2] || 'TBD';
+              firstRound.matches[i].teamB = bracketTeams[i * 2 + 1] || 'TBD';
+              if (firstRound.matches[i].teamA !== 'TBD' && firstRound.matches[i].teamA !== 'BYE' && firstRound.matches[i].teamB === 'BYE') firstRound.matches[i].winner = firstRound.matches[i].teamA;
+            }
+          }
+        }
+      }
+      for (let rIdx = 0; rIdx < targetGrp.playoffRounds.length - 1; rIdx++) {
+        const currMatches = targetGrp.playoffRounds[rIdx].matches;
+        const nextMatches = targetGrp.playoffRounds[rIdx + 1].matches;
+        currMatches.forEach((m, mIdx) => {
+          if (m.teamA !== 'TBD' && m.teamA !== 'BYE' && m.teamB === 'BYE') m.winner = m.teamA;
+          if (m.winner && nextMatches[Math.floor(mIdx / 2)]) {
+            if (mIdx % 2 === 0) nextMatches[Math.floor(mIdx / 2)].teamA = m.winner;
+            else nextMatches[Math.floor(mIdx / 2)].teamB = m.winner;
+          }
+        });
+      }
+    };
+    const syncGroupPlayoffBracket = () => { syncGroupPlayoffBracketFor(grpData); saveGrpState(); };
+    const startGroupTournamentNow = () => {
+      const matches = []; const today = new Date().toISOString().slice(0, 10);
+      grpData.groups.forEach((g, gIdx) => {
+        g.teams.forEach(t => { t.name = (t.name || '').trim().toUpperCase(); });
+        for (let i = 0; i < g.teams.length; i++) {
+          for (let j = i + 1; j < g.teams.length; j++) {
+            matches.push({ id: `grp_${gIdx}_${i}_${j}`, groupIdx: gIdx, groupName: g.name, teamA: g.teams[i].name, teamB: g.teams[j].name, date: today, time: '14:00', status: 'PENDING', resultText: '' });
+          }
+        }
+      });
+      if (!grpData.id) grpData.id = 'grp_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      activeGrpId.value = grpData.id;
+      grpData.name = (grpData.name || 'CHAMPIONS GROUP TOURNAMENT').trim().toUpperCase();
+      grpData.matches = matches; grpData.playoffRounds = []; grpData.started = true;
+      grpViewMode.value = 'detail'; grpTab.value = 'table';
+      syncGroupPlayoffBracket();
+    };
+    const resetGroupTournamentNow = () => {
+      askConfirm('Reset this Group Tournament?', () => {
+        grpData.started = false; grpData.playoffRounds = []; grpData.matches = []; initGroupSetupTeams(); grpViewMode.value = 'create';
+        if (activeGrpId.value) {
+          grpTournaments.value = grpTournaments.value.filter(t => t.id !== activeGrpId.value);
+          persistGrpList();
+        }
+      });
+    };
+    const launchTournamentMatch = (mode, rIdx, mIdx, mObj) => {
+      const tourneyId = mode === 'ko' ? (activeKoId.value || koData.id) : (activeGrpId.value || grpData.id);
+      activeTourneyMatch.value = { mode, tourneyId, rIdx, mIdx };
+      Object.assign(match, defaultMatchState()); match.id = 'match_' + Date.now();
+      Object.assign(setupData, { home: mObj.teamA, away: mObj.teamB, overs: 20, tossWinner: '', decision: '' });
+      Object.assign(squads, { home: Array(11).fill(''), away: Array(11).fill(''), homeSub: '', awaySub: '' }); loadTeamMemory(mObj.teamA, true); loadTeamMemory(mObj.teamB, false);
+      tourneyWinnerSelect.value = 'AUTO'; safeStorage.removeItem('cricketCurrentMatch'); savedMatchExists.value = false; appState.value = 'setup';
+    };
+    const processTournamentAutoAdvance = (explicitWinner = null) => {
+      if (!activeTourneyMatch.value) return null;
+      const { mode, tourneyId, rIdx, mIdx } = activeTourneyMatch.value;
+      let winChoice = explicitWinner;
+      if (!winChoice || winChoice === 'AUTO') {
+        if (match.innings === 2 && match.target > 0) {
+          if (match.runs >= match.target) winChoice = match.battingTeam;
+          else if (match.runs === match.target - 1) winChoice = 'TIE';
+          else winChoice = match.bowlingTeam;
+        } else winChoice = match.runs > 0 ? match.battingTeam : setupData.home;
+      }
+      if (mode === 'ko') {
+        const targetKo = (tourneyId ? koTournaments.value.find(t => t.id === tourneyId) : null) || koData;
+        const m = targetKo?.rounds?.[rIdx]?.matches?.[mIdx];
+        if (m) {
+          m.winner = (winChoice === 'TIE' ? m.teamA : winChoice).trim().toUpperCase();
+          propagateKoWinnersFor(targetKo);
+          if (targetKo.id && targetKo.id === activeKoId.value) Object.assign(koData, JSON.parse(JSON.stringify(targetKo)));
+          persistKoList();
+        }
+        return 'knockout';
+      } else if (mode === 'grp-league') {
+        const targetGrp = (tourneyId ? grpTournaments.value.find(t => t.id === tourneyId) : null) || grpData;
+        const m = targetGrp?.matches?.[mIdx];
+        if (m && m.status !== 'ENDED') {
+          m.status = 'ENDED';
+          const g = targetGrp.groups[m.groupIdx];
+          const norm = (s) => (s || '').trim().toUpperCase();
+          const tA = g.teams.find(t => norm(t.name) === norm(m.teamA));
+          const tB = g.teams.find(t => norm(t.name) === norm(m.teamB));
+          if (tA && tB) {
+            tA.p += 1; tB.p += 1;
+            const inn1Runs = match.innings1Data ? match.innings1Data.runs : 0;
+            const inn1Overs = match.innings1Data ? (match.innings1Data.overs + match.innings1Data.balls / 6) : 0;
+            const inn2Runs = match.runs;
+            const inn2Overs = (match.overs + match.balls / 6) || 0.166;
+            const totalOvers = Number(setupData.overs);
+            let aRunsFor = 0, aOversFor = 0, aRunsAgn = 0, aOversAgn = 0;
+            let bRunsFor = 0, bOversFor = 0, bRunsAgn = 0, bOversAgn = 0;
+            if (norm(match.battingTeam) === norm(m.teamB)) {
+              bRunsFor = inn2Runs; bOversFor = inn2Overs; bRunsAgn = inn1Runs; bOversAgn = match.innings1Data?.wickets === 10 ? totalOvers : inn1Overs;
+              aRunsFor = inn1Runs; aOversFor = match.innings1Data?.wickets === 10 ? totalOvers : inn1Overs; aRunsAgn = inn2Runs; aOversAgn = inn2Overs;
+            } else {
+              aRunsFor = inn2Runs; aOversFor = inn2Overs; aRunsAgn = inn1Runs; aOversAgn = match.innings1Data?.wickets === 10 ? totalOvers : inn1Overs;
+              bRunsFor = inn1Runs; bOversFor = match.innings1Data?.wickets === 10 ? totalOvers : inn1Overs; bRunsAgn = inn2Runs; bOversAgn = inn2Overs;
+            }
+            tA.rf += aRunsFor; tA.of += aOversFor; tA.ra += aRunsAgn; tA.oa += aOversAgn;
+            tB.rf += bRunsFor; tB.of += bOversFor; tB.ra += bRunsAgn; tB.oa += bOversAgn;
+            tA.nrr = (tA.rf / Math.max(1, tA.of)) - (tA.ra / Math.max(1, tA.oa));
+            tB.nrr = (tB.rf / Math.max(1, tB.of)) - (tB.ra / Math.max(1, tB.oa));
+            if (winChoice === 'TIE') { tA.t += 1; tB.t += 1; tA.pts += 1; tB.pts += 1; m.resultText = 'TIED (1 PT EACH)'; }
+            else if (norm(winChoice) === norm(m.teamA)) { tA.w += 1; tB.l += 1; tA.pts += 2; m.resultText = `${m.teamA} WON (+2 PTS)`; }
+            else { tB.w += 1; tA.l += 1; tB.pts += 2; m.resultText = `${m.teamB} WON (+2 PTS)`; }
+          }
+          syncGroupPlayoffBracketFor(targetGrp);
+          if (targetGrp.id && targetGrp.id === activeGrpId.value) Object.assign(grpData, JSON.parse(JSON.stringify(targetGrp)));
+          persistGrpList();
+        }
+        return 'group';
+      } else if (mode === 'grp-playoff') {
+        const targetGrp = (tourneyId ? grpTournaments.value.find(t => t.id === tourneyId) : null) || grpData;
+        const m = targetGrp?.playoffRounds?.[rIdx]?.matches?.[mIdx];
+        if (m) {
+          m.winner = (winChoice === 'TIE' ? m.teamA : winChoice).trim().toUpperCase();
+          syncGroupPlayoffBracketFor(targetGrp);
+          if (targetGrp.id && targetGrp.id === activeGrpId.value) Object.assign(grpData, JSON.parse(JSON.stringify(targetGrp)));
+          persistGrpList();
+        }
+        grpTab.value = 'playoffs';
+        return 'group';
+      }
+      return null;
+    };
     const normTeam = (s) => (s || '').trim().toUpperCase(); const isHomeTeamName = (teamName) => { const nt = normTeam(teamName); const nh = normTeam(setupData.home); const na = normTeam(setupData.away);
     if (!nt) return true; if (nt === nh) return true; if (nt === na) return false; return true; };
     const currentBattingSquad = computed(() => isHomeTeamName(match.battingTeam) ? [...squads.home, squads.homeSub] : [...squads.away, squads.awaySub]);
@@ -1078,13 +1432,29 @@
     match.thisOverHistory.push(r > 1 ? `${r}${type.toUpperCase()}` : type.toUpperCase()); updatePlayerStat(batterName, 'batting'); updatePlayerStat(bowlerName, 'bowling'); activeModal.value = '';
     announceLiveEvent(`${type === 'lb' ? 'LEG BYE' : 'BYE'} (+${r}R). (${match.runs}/${match.wickets})`); if (r % 2 !== 0) swapStrike(); if (match.innings === 2 && match.runs >= match.target) { completeSecondInningsMatch(match.battingTeam); return; } checkOverComplete(); syncDataToOverlay(true); } };
     const handleExtraRunOut = (bonus) => { tempSetup.wType = 'Run Out'; tempSetup.fielder = ''; tempSetup.extraOutType = extraType.value; tempSetup.extraOutBonus = Number(bonus) || 0; activeModal.value = 'fielderSelect'; };
-    const handleWicket = (wType) => { tempSetup.extraOutType = ''; tempSetup.extraOutBonus = 0; if (wType === 'Caught' || wType === 'Run Out' || wType === 'Stumped') { tempSetup.wType = wType; tempSetup.fielder = ''; activeModal.value = 'fielderSelect'; return; } processWicket(wType, ''); };
+    const handleWicket = (wType) => {
+      tempSetup.extraOutType = ''; tempSetup.extraOutBonus = 0;
+      if (wType === 'Run Out') { extraType.value = 'runout'; activeModal.value = 'extras'; return; }
+      if (wType === 'Caught' || wType === 'Stumped') { tempSetup.wType = wType; tempSetup.fielder = ''; activeModal.value = 'fielderSelect'; return; }
+      processWicket(wType, '');
+    };
     const confirmWicketWithFielder = () => { processWicket(tempSetup.wType, tempSetup.fielder); }; const processWicket = (wType, fielder) => { saveStateForUndo();
     const eType = tempSetup.extraOutType; const eBonus = Number(tempSetup.extraOutBonus) || 0; tempSetup.extraOutType = ''; tempSetup.extraOutBonus = 0;
     const outBatterName = match.striker.name || 'Batter'; const bowlerName = match.bowler.name || 'Bowler'; let outBatterRuns = match.striker.runs; let outBatterBalls = match.striker.balls;
     if (eType === 'wd' || eType === 'nb') { const totalRuns = 1 + eBonus; match.runs += totalRuns; match.thisOverRuns += totalRuns; match.bowler.runs += totalRuns;
     if (eType === 'wd') { match.bowler.wd += 1; } else { match.bowler.nb += 1; match.striker.balls += 1; match.striker.runs += eBonus; if (eBonus === 4) match.striker.fours += 1; outBatterRuns = match.striker.runs; outBatterBalls = match.striker.balls; }
     match.wickets += 1; match.thisOverWickets += 1; match.thisOverHistory.push(`${eType.toUpperCase()}+${eBonus > 0 ? eBonus + 'W' : 'W'}`);
+    } else if (eType === 'lb' || eType === 'b') {
+      outBatterBalls = match.striker.balls + 1;
+      match.runs += eBonus; match.thisOverRuns += eBonus;
+      match.wickets += 1; match.balls += 1; match.striker.balls += 1; match.bowler.balls += 1; match.thisOverWickets += 1;
+      const lbl = eType === 'b' ? 'BYE' : 'LB';
+      match.thisOverHistory.push(eBonus > 0 ? `${lbl}+${eBonus}W` : `${lbl}+W`);
+    } else if (eType === 'runout') {
+      match.runs += eBonus; match.thisOverRuns += eBonus; match.striker.runs += eBonus; match.bowler.runs += eBonus;
+      outBatterRuns = match.striker.runs; outBatterBalls = match.striker.balls + 1;
+      match.wickets += 1; match.balls += 1; match.striker.balls += 1; match.bowler.balls += 1; match.thisOverWickets += 1;
+      match.thisOverHistory.push(eBonus > 0 ? `${eBonus}+W` : 'W');
     } else { outBatterBalls = match.striker.balls + 1; match.wickets += 1; match.balls += 1; match.striker.balls += 1; match.bowler.balls += 1; match.thisOverWickets += 1; if (wType !== 'Run Out') match.bowler.wickets += 1; match.thisOverHistory.push('W'); }
     let dStr = wType === 'Bowled' ? `b ${bowlerName}` : (wType === 'Caught' ? `c ${fielder} b ${bowlerName}` : (wType === 'Stumped' ? `st ${fielder} b ${bowlerName}` : (wType === 'Run Out' && fielder ? `run out (${fielder})` : `${wType}`)));
     updatePlayerStat(outBatterName, 'batting'); match.battingStats[outBatterName].out = true; match.battingStats[outBatterName].dismissal = dStr; updatePlayerStat(bowlerName, 'bowling');
@@ -1147,8 +1517,10 @@
     const curr = safeStorage.getJSON('cricketCurrentMatch', null); if (curr && curr.match && curr.match.id === deletedId) { safeStorage.removeItem('cricketCurrentMatch'); savedMatchExists.value = false; } } else {
     let playerObj = safeStorage.getJSON('cricketPlayerHistory', {}); delete playerObj[historyList.value[idx].playerKey]; safeStorage.setItem('cricketPlayerHistory', JSON.stringify(playerObj)); historyList.value.splice(idx, 1);
     } }); }; return {
-    appState, overlayScale, savedMatchExists, match, setupData, squads, tempSetup, activeModal, extraType, showChartDrawer, chartType, customAlert, customConfirm, executeConfirmAction, outSummaryPopup, playerProfilePopup, overlayInn1Data, overlayInn2Data, activeOverlayScoreData, currentBattingSquad, currentBowlingSquad, availableBatsmen, availableBowlersXI, fieldingSquadList, isDuplicate, loadTeamMemory, goToSquads, validateAndGoToOpening, resumeMatch, startMatch, startNewMatchInit, copyOverlayUrl, showGraphicOnLive, pushChartToLive, stopLiveGraphic, calculateCRR, calculateEconomy, handleUndo, rotateStrike, startNewOver, addRuns, openExtraModal, handleExtra, handleExtraRunOut, handleWicket, confirmWicketWithFielder, startNewBatter, openChartDrawer, closeChartDrawer, exitMatch, confirmExit, abandonMatch, getDLSParScore, historyType, openHistory, historyList, deleteHistoryItem, resumeHistoryMatch, viewHistoryScorecard, viewPlayerStats, selectedPlayerStats,
-    koData, grpData, grpTab, activeTourneyMatch, tourneyWinnerSelect, setKoTeamCount, generateKoFixtures, resetKoTournament, saveKoState, initGroupSetupTeams, groupPlayoffPathText, getSortedGroupTeams, syncGroupPlayoffBracket, startGroupTournamentNow, resetGroupTournamentNow, saveGrpState, launchTournamentMatch,
+    appState, overlayScale, savedMatchExists, match, setupData, squads, tempSetup, activeModal, extraType, extraModalTitle, extraModalPrefix, extraRegularOptions, showChartDrawer, chartType, customAlert, customConfirm, executeConfirmAction, outSummaryPopup, playerProfilePopup, overlayInn1Data, overlayInn2Data, activeOverlayScoreData, currentBattingSquad, currentBowlingSquad, availableBatsmen, availableBowlersXI, fieldingSquadList, isDuplicate, loadTeamMemory, goToSquads, validateAndGoToOpening, resumeMatch, startMatch, startNewMatchInit, copyOverlayUrl, showGraphicOnLive, pushChartToLive, stopLiveGraphic, calculateCRR, calculateEconomy, handleUndo, rotateStrike, startNewOver, addRuns, openExtraModal, handleExtra, handleExtraRunOut, handleWicket, confirmWicketWithFielder, startNewBatter, openChartDrawer, closeChartDrawer, exitMatch, confirmExit, abandonMatch, getDLSParScore, historyType, openHistory, historyList, deleteHistoryItem, resumeHistoryMatch, viewHistoryScorecard, viewPlayerStats, selectedPlayerStats,
+    koData, koTournaments, activeKoId, koViewMode, openKnockoutHub, startNewKoSetup, openKoTournament, deleteKoTournament, getKoStats,
+    grpData, grpTournaments, activeGrpId, grpViewMode, grpTab, openGroupHub, startNewGrpSetup, openGrpTournament, deleteGrpTournament, getGrpStats,
+    activeTourneyMatch, tourneyWinnerSelect, setKoTeamCount, generateKoFixtures, resetKoTournament, saveKoState, initGroupSetupTeams, groupPlayoffPathText, getSortedGroupTeams, syncGroupPlayoffBracket, startGroupTournamentNow, resetGroupTournamentNow, saveGrpState, launchTournamentMatch,
     previousModal, goBackFromOpening, goBackFromAdmin, undoFromPostMatch, executeSwitchToSecondInnings, handleTieBreaker, postMatchTab, scorecardTab, commTab, getTopPerformers, finalMatchResultText, finalizePostMatch,
     allKnownPlayersList, getSquadArrayForTeam, getSquadSubForTeam, renamePlayerModal, openRenameActivePlayer, confirmRenameActivePlayer, updateSquadMemberLive, updateSquadSubLive
     }; } }); app.config.errorHandler = (err, instance, info) => { console.error('[CricketPro Error Boundary]:', err, info); }; app.mount('#app');
