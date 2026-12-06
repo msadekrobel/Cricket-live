@@ -255,7 +255,10 @@
   <div class="w-7 bg-slate-900 border border-slate-600 rounded py-1.5 text-xs font-bold text-center text-blue-400/70">{{ match.nonStriker.fours }}</div>
   <div class="w-7 bg-slate-900 border border-slate-600 rounded py-1.5 text-xs font-bold text-center text-indigo-400/70">{{ match.nonStriker.sixes }}</div>
   <div class="w-10 bg-slate-900 border border-slate-600 rounded py-1.5 text-[11px] font-bold text-center text-slate-500">{{ match.nonStriker.balls > 0 ? ((match.nonStriker.runs / match.nonStriker.balls) * 100).toFixed(1) : '0.0' }}</div>
-  </div> <button @click="rotateStrike" class="w-full py-2 bg-slate-700 hover:bg-slate-600 rounded text-xs font-bold border border-slate-600 text-white mb-2 transition-colors">🔃 Rotate Strike</button>
+  </div> <div class="grid grid-cols-2 gap-2 mb-2">
+  <button @click="rotateStrike" class="w-full py-2 bg-slate-700 hover:bg-slate-600 rounded text-xs font-bold border border-slate-600 text-white transition-colors">🔃 Rotate Strike</button>
+  <button @click="openRetiredHurtModal" class="w-full py-2 bg-amber-900/60 hover:bg-amber-800/70 rounded text-xs font-bold border border-amber-600/60 text-amber-300 transition-colors">🩹 Retired Hurt</button>
+  </div>
   <div class="flex text-[10px] text-slate-400 font-black tracking-widest uppercase mb-1 px-1 mt-3 pt-3 border-t border-slate-700"> <div class="flex-1 pl-5">BOWLING</div>
   <div class="w-11 text-center">O</div><div class="w-7 text-center">M</div><div class="w-9 text-center">R</div><div class="w-8 text-center text-red-400">W</div><div class="w-10 text-center">ECO</div> </div>
   <div class="flex items-center gap-1 mb-1.5"> <span class="text-blue-400 text-sm w-4 font-black animate-pulse text-center shrink-0">▶</span>
@@ -371,7 +374,7 @@
   <span class="font-oswald font-black text-base text-white">{{ match.runs }}/{{ match.wickets }} ({{ match.overs }}.{{ match.balls }} Ovr)</span> </div> <table class="w-full text-white text-xs mb-4">
   <tr class="bg-slate-800 text-slate-400 text-left"><th class="p-2">BATSMAN</th><th class="p-2">R</th><th class="p-2">B</th><th class="p-2">4s</th><th class="p-2">6s</th><th class="p-2">SR</th></tr>
   <tr v-for="(s, name) in match.battingStats" :key="'i1eb_'+name" class="border-b border-slate-800">
-  <td class="p-2 font-bold uppercase">{{name}} <span v-if="s.out" class="block text-[9px] text-red-400">{{s.dismissal}}</span><span v-else class="block text-[9px] text-green-400">Not Out</span></td>
+  <td class="p-2 font-bold uppercase">{{name}} <span v-if="s.out" class="block text-[9px] text-red-400">{{s.dismissal}}</span><span v-else-if="s.retiredHurt" class="block text-[9px] text-amber-400">Retired Hurt</span><span v-else class="block text-[9px] text-green-400">Not Out</span></td>
   <td class="p-2 font-black">{{s.runs}}</td><td class="p-2 text-slate-400">{{s.balls}}</td><td class="p-2">{{s.fours}}</td><td class="p-2">{{s.sixes}}</td><td class="p-2">{{s.balls > 0 ? ((s.runs/s.balls)*100).toFixed(1) : '0.0'}}</td>
   </tr> </table> <h3 class="text-[10px] text-blue-400 font-black tracking-widest uppercase mb-1">BOWLING: {{ match.bowlingTeam }}</h3> <table class="w-full text-white text-xs">
   <tr class="bg-slate-800 text-slate-400 text-left"><th class="p-2">BOWLER</th><th class="p-2">O</th><th class="p-2">M</th><th class="p-2">R</th><th class="p-2">W</th><th class="p-2">ECO</th></tr>
@@ -399,7 +402,7 @@
   </div> <table class="w-full text-white text-xs mb-4">
   <tr class="bg-slate-800 text-slate-400 text-left"><th class="p-2">BATSMAN</th><th class="p-2">R</th><th class="p-2">B</th><th class="p-2">4s</th><th class="p-2">6s</th><th class="p-2">SR</th></tr>
   <tr v-for="(s, name) in (postMatchTab === 'inn1' ? overlayInn1Data : overlayInn2Data).battingStats" :key="'pm_b_'+name" class="border-b border-slate-800">
-  <td class="p-2 font-bold uppercase">{{name}} <span v-if="s.out" class="block text-[9px] text-red-400">{{s.dismissal}}</span><span v-else class="block text-[9px] text-green-400">Not Out</span></td>
+  <td class="p-2 font-bold uppercase">{{name}} <span v-if="s.out" class="block text-[9px] text-red-400">{{s.dismissal}}</span><span v-else-if="s.retiredHurt" class="block text-[9px] text-amber-400">Retired Hurt</span><span v-else class="block text-[9px] text-green-400">Not Out</span></td>
   <td class="p-2 font-black">{{s.runs}}</td><td class="p-2">{{s.balls}}</td><td class="p-2">{{s.fours}}</td><td class="p-2">{{s.sixes}}</td><td class="p-2">{{s.balls > 0 ? ((s.runs/s.balls)*100).toFixed(1) : '0.0'}}</td>
   </tr> </table> <h3 class="text-[10px] text-blue-400 font-black tracking-widest uppercase mb-1">BOWLING: {{ (postMatchTab === 'inn1' ? overlayInn1Data : overlayInn2Data).bowlingTeam }}</h3>
   <table class="w-full text-white text-xs">
@@ -540,10 +543,44 @@
   <span class="text-[11px] font-black text-red-300 uppercase">OUT: {{ tempSetup.outBatterSlot === 'nonStriker' ? match.nonStriker.name : match.striker.name }} ({{ tempSetup.outBatterSlot === 'nonStriker' ? 'NON-STRIKER' : 'STRIKER' }})</span>
   </div>
   <select v-model="tempSetup.striker" class="w-full bg-black border-2 border-slate-600 rounded-xl p-3.5 font-black uppercase text-white mb-2.5 outline-none focus:border-red-500">
-  <option value="" disabled>Select Next Batsman from Squad ▾</option> <option v-for="p in availableBatsmen" :key="p" :value="p">{{p}}</option> </select>
+  <option value="" disabled>Select Next Batsman from Squad ▾</option> <option v-for="p in availableBatsmen" :key="p" :value="p">{{ p }}{{ match.battingStats[p]?.retiredHurt ? ' (RETIRED HURT - ' + (match.battingStats[p].runs || 0) + '*)' : '' }}</option> </select>
   <input type="text" list="savedPlayersList" v-model="tempSetup.striker" placeholder="Or Type / Edit Batsman Name..." class="w-full bg-slate-950 border-2 border-red-900/60 rounded-xl p-3.5 text-sm font-black uppercase text-yellow-300 mb-5 outline-none focus:border-red-400">
   <div class="flex gap-3"> <button @click="handleUndo()" class="flex-1 py-4 bg-yellow-600 text-black rounded-xl font-black">⬅ BACK / UNDO</button>
   <button @click="startNewBatter" :disabled="!tempSetup.striker" class="flex-1 py-4 bg-red-600 disabled:opacity-50 text-white rounded-xl font-black">READY</button> </div> </div> </div>
+  <div v-if="activeModal === 'retiredHurt'" class="fixed inset-0 bg-black/95 flex items-center justify-center z-[1000] p-4">
+  <div class="glass-panel p-6 rounded-2xl w-full max-w-sm border-2 border-amber-500 animate-pop">
+  <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+  <button @click="activeModal = ''" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg font-black text-xs text-white">⬅ BACK</button>
+  <h2 class="text-2xl font-black text-amber-400 text-center font-oswald tracking-widest uppercase">🩹 RETIRED HURT</h2>
+  <span class="w-12"></span>
+  </div>
+  <p class="text-[11px] text-slate-300 font-bold text-center mb-3">Batsman will leave the crease as NOT OUT (no wicket counted) and can return later.</p>
+  <div class="mb-4 p-3 bg-amber-950/30 border border-amber-600/50 rounded-xl">
+  <div class="text-[11px] font-black text-amber-400 uppercase tracking-wider mb-2 text-center">1. SELECT RETIRING BATSMAN</div>
+  <div class="grid grid-cols-2 gap-2">
+  <button type="button" @click="tempSetup.retireSlot = 'striker'" :class="tempSetup.retireSlot === 'striker' ? 'bg-amber-600 border-yellow-300 ring-2 ring-yellow-300 text-black' : 'bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-800'" class="p-2.5 rounded-xl border-2 text-center transition-all active:scale-95">
+  <div class="text-[9px] font-black uppercase tracking-widest">{{ tempSetup.retireSlot === 'striker' ? '✔ RETIRING' : 'STRIKER' }}</div>
+  <div class="text-xs font-black uppercase truncate mt-0.5">{{ match.striker.name || 'STRIKER' }}</div>
+  <div class="text-[10px] font-bold opacity-80">{{ match.striker.runs }} ({{ match.striker.balls }})</div>
+  </button>
+  <button type="button" @click="tempSetup.retireSlot = 'nonStriker'" :class="tempSetup.retireSlot === 'nonStriker' ? 'bg-amber-600 border-yellow-300 ring-2 ring-yellow-300 text-black' : 'bg-slate-900 border-slate-600 text-slate-200 hover:bg-slate-800'" class="p-2.5 rounded-xl border-2 text-center transition-all active:scale-95">
+  <div class="text-[9px] font-black uppercase tracking-widest">{{ tempSetup.retireSlot === 'nonStriker' ? '✔ RETIRING' : 'NON-STRIKER' }}</div>
+  <div class="text-xs font-black uppercase truncate mt-0.5">{{ match.nonStriker.name || 'NON-STRIKER' }}</div>
+  <div class="text-[10px] font-bold opacity-80">{{ match.nonStriker.runs }} ({{ match.nonStriker.balls }})</div>
+  </button>
+  </div>
+  </div>
+  <div class="text-[11px] font-black text-yellow-400 uppercase tracking-wider mb-1.5">2. SELECT REPLACEMENT BATSMAN</div>
+  <select v-model="tempSetup.striker" class="w-full bg-black border-2 border-slate-600 rounded-xl p-3.5 font-black uppercase text-white mb-2.5 outline-none focus:border-amber-400">
+  <option value="" disabled>Select Next Batsman from Squad ▾</option>
+  <option v-for="p in availableBatsmen" :key="'rh_'+p" :value="p">{{ p }}{{ match.battingStats[p]?.retiredHurt ? ' (RETIRED HURT - ' + (match.battingStats[p].runs || 0) + '*)' : '' }}</option>
+  </select>
+  <input type="text" list="savedPlayersList" v-model="tempSetup.striker" placeholder="Or Type / Edit Batsman Name..." class="w-full bg-slate-950 border-2 border-amber-700/60 rounded-xl p-3.5 text-sm font-black uppercase text-yellow-300 mb-5 outline-none focus:border-amber-400">
+  <div class="flex gap-3">
+  <button @click="activeModal = ''" class="flex-1 py-3.5 bg-slate-700 text-white rounded-xl font-black text-xs">CANCEL</button>
+  <button @click="confirmRetiredHurt" :disabled="!tempSetup.retireSlot || !tempSetup.striker" class="flex-1 py-3.5 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-black rounded-xl font-black text-xs">CONFIRM</button>
+  </div>
+  </div> </div>
   <div v-if="activeModal === 'scorecard'" class="fixed inset-0 bg-black/95 flex items-center justify-center z-[1000] p-3 sm:p-4">
   <div class="glass-panel p-4 rounded-2xl w-full max-w-3xl border-2 border-slate-600 animate-pop flex flex-col max-h-[94vh]">
   <div class="flex justify-between items-center mb-3 border-b border-slate-700 pb-2 shrink-0">
@@ -562,7 +599,7 @@
   <table class="w-full text-white text-xs">
   <tr class="bg-slate-800 text-slate-400 text-left"><th class="p-2">BATSMAN</th><th class="p-2">R</th><th class="p-2">B</th><th class="p-2">4s</th><th class="p-2">6s</th><th class="p-2">SR</th></tr>
   <template v-if="Object.keys(box.data.battingStats || {}).length > 0"> <tr v-for="(s, name) in box.data.battingStats" :key="box.key+'_b_'+name" class="border-b border-slate-800">
-  <td class="p-2 font-bold uppercase">{{name}} <span v-if="s.out" class="block text-[9px] text-red-400">{{s.dismissal}}</span><span v-else class="block text-[9px] text-green-400">Not Out</span></td>
+  <td class="p-2 font-bold uppercase">{{name}} <span v-if="s.out" class="block text-[9px] text-red-400">{{s.dismissal}}</span><span v-else-if="s.retiredHurt" class="block text-[9px] text-amber-400">Retired Hurt</span><span v-else class="block text-[9px] text-green-400">Not Out</span></td>
   <td class="p-2 font-black">{{s.runs}}</td><td class="p-2 text-slate-400">{{s.balls}}</td><td class="p-2">{{s.fours}}</td><td class="p-2">{{s.sixes}}</td><td class="p-2">{{s.balls > 0 ? ((s.runs/s.balls)*100).toFixed(1) : '0.0'}}</td>
   </tr> </template> <tr v-else class="border-b border-slate-800 text-slate-500"><td colspan="6" class="p-2 text-center font-bold">No Batting Recorded Yet</td></tr> </table>
   <h3 class="text-[10px] text-blue-400 font-black tracking-widest uppercase pt-1">BOWLING ({{ box.data.bowlingTeam }})</h3> <table class="w-full text-white text-xs">
@@ -752,7 +789,7 @@
   <tr class="bg-slate-800 text-slate-300 text-[32px] uppercase border-b-4 border-slate-600"><th class="py-4 pl-8">Batsman</th><th class="text-center">R</th><th class="text-center">B</th><th class="text-center">4s</th><th class="text-center">6s</th><th class="text-center pr-8">SR</th></tr>
   <template v-if="Object.keys(activeOverlayScoreData.battingStats || {}).length > 0">
   <tr v-for="(s, name) in activeOverlayScoreData.battingStats" :key="'ob_'+name" class="border-b-2 border-slate-700/50 bg-[#1e293b]">
-  <td class="py-4 pl-8 uppercase">{{name}} <span v-if="s.out" class="block text-[22px] text-red-400 mt-1 font-normal">{{s.dismissal}}</span><span v-else class="block text-[22px] text-green-400 mt-1 font-normal">Not Out</span></td>
+  <td class="py-4 pl-8 uppercase">{{name}} <span v-if="s.out" class="block text-[22px] text-red-400 mt-1 font-normal">{{s.dismissal}}</span><span v-else-if="s.retiredHurt" class="block text-[22px] text-amber-400 mt-1 font-normal">Retired Hurt</span><span v-else class="block text-[22px] text-green-400 mt-1 font-normal">Not Out</span></td>
   <td class="text-center font-black text-[48px] font-oswald">{{s.runs}}</td><td class="text-center text-slate-300">{{s.balls}}</td><td class="text-center text-slate-400">{{s.fours}}</td><td class="text-center text-slate-400">{{s.sixes}}</td><td class="text-center pr-8 text-slate-400">{{s.balls > 0 ? ((s.runs/s.balls)*100).toFixed(1) : '0.0'}}</td>
   </tr> </template> <tr v-else class="bg-[#1e293b]"><td colspan="6" class="py-10 text-center text-slate-400">Batting Yet To Start</td></tr> </table> </div>
   <div class="bg-slate-900/90 border-4 border-slate-700 rounded-3xl overflow-hidden shadow-inner">
@@ -818,7 +855,7 @@
     }); const app = createApp({ setup() { const urlParams = new URLSearchParams(window.location.search); const isOverlay = urlParams.get('mode') === 'overlay'; const appState = ref(isOverlay ? 'overlay' : 'home');
     const overlayScale = ref(1); const savedMatchExists = ref(false); const match = reactive(defaultMatchState());
     const setupData = reactive({ home: '', away: '', overs: 20, tossWinner: '', decision: '' });
-    const squads = reactive({ home: Array(11).fill(''), away: Array(11).fill(''), homeSub: '', awaySub: '' }); const tempSetup = reactive({ striker: '', nonStriker: '', bowler: '', fielder: '', wType: '', extraOutType: '', extraOutBonus: 0, runOutBatter: '', outBatterSlot: 'striker' });
+    const squads = reactive({ home: Array(11).fill(''), away: Array(11).fill(''), homeSub: '', awaySub: '' }); const tempSetup = reactive({ striker: '', nonStriker: '', bowler: '', fielder: '', wType: '', extraOutType: '', extraOutBonus: 0, runOutBatter: '', outBatterSlot: 'striker', retireSlot: 'striker' });
     const activeModal = ref(''); const extraType = ref(''); const showChartDrawer = ref(false); const chartType = ref('barChart'); let myChart = null; let myOverlayChart = null;
     let mqttClient = null; let syncTimeout = null; const hostKey = (window.location.hostname || 'sadekrobel').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'sadekrobel';
     const masterTopic = `cric_pro_master_${hostKey}`; const customAlert = reactive({ show: false, message: '' }); const showAlert = (msg) => { customAlert.message = msg; customAlert.show = true; };
@@ -1233,7 +1270,7 @@
     const bwTop = Object.fromEntries(Object.entries(bwObj || {}).sort((a, b) => ((b[1]?.wickets || 0) - (a[1]?.wickets || 0)) || ((a[1]?.runs || 0) - (b[1]?.runs || 0))).slice(0, 3));
     return { bTop, bwTop }; };
     const slimScoreStats = (bObj, bwObj) => {
-    const bSlim = {}; Object.entries(bObj || {}).forEach(([k, v]) => { if (v) bSlim[k] = { runs: v.runs||0, balls: v.balls||0, fours: v.fours||0, sixes: v.sixes||0, out: !!v.out, dismissal: v.out ? String(v.dismissal||'').slice(0, 28) : '' }; });
+    const bSlim = {}; Object.entries(bObj || {}).forEach(([k, v]) => { if (v) bSlim[k] = { runs: v.runs||0, balls: v.balls||0, fours: v.fours||0, sixes: v.sixes||0, out: !!v.out, retiredHurt: !!v.retiredHurt, dismissal: v.out ? String(v.dismissal||'').slice(0, 28) : (v.retiredHurt ? 'Retired Hurt' : '') }; });
     const bwSlim = {}; Object.entries(bwObj || {}).forEach(([k, v]) => { if (v) bwSlim[k] = { overs: v.overs||0, balls: v.balls||0, maidens: v.maidens||0, runs: v.runs||0, wickets: v.wickets||0 }; });
     return { bSlim, bwSlim }; };
     const getSyncPayload = (compactForNtfy = false, tsVal = null) => { const ts = tsVal || getNextSyncTs(); const g = match.activeOverlayGraphic;
@@ -1535,7 +1572,8 @@
     if(s.wickets > maxWkts || (s.wickets === maxWkts && s.runs < minRuns)) { maxWkts = s.wickets; minRuns = s.runs; bestBowlName = n; } }
     const momName = (maxRuns >= Math.max(1, maxWkts) * 20 && bestBatName) ? bestBatName : (bestBowlName || bestBatName || '-');
     match.awards = { bestBatter: bestBatName || '-', bestBowler: bestBowlName || '-', mom: momName }; }; const finalMatchResultText = computed(() => { if (match.matchResultString) return match.matchResultString;
-    const totalWktsAvailable = Math.max(10, currentBattingSquad.value.filter(Boolean).length - 1); if (match.innings === 2 && match.target > 0) {
+    const squadCnt = currentBattingSquad.value.map(p => (p || '').trim()).filter(Boolean).length;
+    const totalWktsAvailable = squadCnt > 1 ? Math.min(10, squadCnt - 1) : 10; if (match.innings === 2 && match.target > 0) {
     if (match.runs >= match.target) return `${match.battingTeam} WON BY ${Math.max(1, totalWktsAvailable - match.wickets)} WICKETS`; if (match.runs === match.target - 1) return `MATCH TIED`;
     if (match.runs < match.target - 1) return `${match.bowlingTeam} WON BY ${match.target - match.runs - 1} RUNS`; } return 'MATCH IN PROGRESS'; }); const getTopPerformers = (type, inn) => {
     const statsObj = inn === 1 ? (match.innings1Data ? (type==='bat'?match.innings1Data.battingStats:match.innings1Data.bowlingStats) : (type==='bat'?match.battingStats:match.bowlingStats)) : (type==='bat'?match.battingStats:match.bowlingStats);
@@ -1630,23 +1668,77 @@
     tempSetup.outBatterSlot = isNonStrikerOut ? 'nonStriker' : 'striker';
     tempSetup.runOutBatter = '';
     outSummaryPopup.name = outBatterName; outSummaryPopup.dismissal = dStr; outSummaryPopup.runs = outBatterRuns; outSummaryPopup.balls = outBatterBalls; outSummaryPopup.show = true; announceLiveEvent(`WICKET! ${outBatterName} ${outBatterRuns}(${outBatterBalls}) ${dStr}. (${match.runs}/${match.wickets})`, true, false); syncDataToOverlay(true); setTimeout(() => { outSummaryPopup.show = false; syncDataToOverlay(true); }, 8000); if (match.innings === 2 && match.runs >= match.target) { activeModal.value = ''; completeSecondInningsMatch(match.battingTeam); return; } const squadCount = currentBattingSquad.value.map(p => (p || '').trim()).filter(Boolean).length;
-    const maxWickets = squadCount > 1 ? squadCount - 1 : 10; const remainingBatters = availableBatsmen.value; if (match.wickets >= maxWickets || (squadCount > 1 && remainingBatters.length === 0)) {
+    const maxWickets = squadCount > 1 ? Math.min(10, squadCount - 1) : 10; const remainingBatters = availableBatsmen.value; if (match.wickets >= maxWickets || (squadCount > 1 && remainingBatters.length === 0)) {
     activeModal.value = ''; if (match.innings === 1 && !match.innings1Data) { outSummaryPopup.show = false; playerProfilePopup.show = false; match.activeOverlayGraphic = 'scorecard_inn1';
     activeModal.value = 'innings1End'; announceLiveEvent(`ALL OUT! 1st Innings Ended: ${match.battingTeam} ${match.runs}/${match.wickets}. Target: ${match.runs + 1}`, true, false); syncDataToOverlay(true); setTimeout(() => { if (activeModal.value === 'innings1End') { match.activeOverlayGraphic = 'scorecard_inn1'; syncDataToOverlay(true); } }, 120); } else { match.innings = 2;
     if (match.runs === match.target - 1) { activeModal.value = 'tieBreaker'; syncDataToOverlay(true); return; } completeSecondInningsMatch(match.bowlingTeam); } return; }
-    if (match.balls >= 6 && match.overs >= getEffectiveTotalOvers() - 1) { checkOverComplete(); return; } activeModal.value = 'newBatter'; tempSetup.striker = ''; }; const startNewBatter = () => {
+    if (match.balls >= 6 && match.overs >= getEffectiveTotalOvers() - 1) { checkOverComplete(); return; } activeModal.value = 'newBatter'; tempSetup.striker = ''; };
+    const openRetiredHurtModal = () => {
+    tempSetup.retireSlot = 'striker';
+    tempSetup.striker = '';
+    activeModal.value = 'retiredHurt';
+    };
+    const confirmRetiredHurt = () => {
+    const isNonStrikerRetiring = tempSetup.retireSlot === 'nonStriker';
+    const retiringBatter = isNonStrikerRetiring ? match.nonStriker : match.striker;
+    const stayingBatter = isNonStrikerRetiring ? match.striker : match.nonStriker;
+    const retiringName = (retiringBatter.name || '').trim();
+    const newBat = ensurePlayerInTeamSquad(match.battingTeam, tempSetup.striker);
+    if (!newBat || newBat === normTeam(stayingBatter.name) || newBat === normTeam(retiringName)) {
+      showAlert('Please select or type a valid replacement Batsman!');
+      return;
+    }
+    saveStateForUndo(`Retired Hurt: ${retiringName} → ${newBat}`);
+    updatePlayerStat(retiringName, 'batting');
+    if (match.battingStats[retiringName]) {
+      match.battingStats[retiringName].out = false;
+      match.battingStats[retiringName].retiredHurt = true;
+      match.battingStats[retiringName].dismissal = 'Retired Hurt';
+    }
+    const prevStats = match.battingStats[newBat];
+    const isReturning = !!(prevStats && !prevStats.out && prevStats.retiredHurt);
+    const incomingObj = isReturning
+      ? { name: newBat, runs: prevStats.runs || 0, balls: prevStats.balls || 0, fours: prevStats.fours || 0, sixes: prevStats.sixes || 0 }
+      : { name: newBat, runs: 0, balls: 0, fours: 0, sixes: 0 };
+    if (isNonStrikerRetiring) { match.nonStriker = incomingObj; }
+    else { match.striker = incomingObj; }
+    updatePlayerStat(newBat, 'batting');
+    if (match.battingStats[newBat]) {
+      match.battingStats[newBat].retiredHurt = false;
+      match.battingStats[newBat].dismissal = '';
+    }
+    activeModal.value = '';
+    tempSetup.striker = '';
+    const ph = loadNormalizedPlayerHistory()[normalizePlayerKey(newBat)];
+    const statStr = isReturning ? `RESUMING ${incomingObj.runs}(${incomingObj.balls})` : (ph ? `${ph.runs}R | ${ph.wickets}W` : 'NEW BATTER');
+    playerProfilePopup.type = 'BATSMAN'; playerProfilePopup.name = newBat; playerProfilePopup.role = isReturning ? 'BATTER RETURNS' : 'NEW BATTER IN'; playerProfilePopup.stats = statStr; playerProfilePopup.show = true;
+    announceLiveEvent(`RETIRED HURT: ${retiringName} ${retiringBatter.runs}(${retiringBatter.balls}) retires hurt (Not Out). ${newBat} comes in${isReturning ? ' (Resuming ' + incomingObj.runs + '*)' : ''}.`);
+    syncDataToOverlay(true);
+    setTimeout(() => { playerProfilePopup.show = false; syncDataToOverlay(true); }, 8000);
+    };
+    const startNewBatter = () => {
     const isNonStrikerSlot = tempSetup.outBatterSlot === 'nonStriker';
     const newBat = ensurePlayerInTeamSquad(match.battingTeam, tempSetup.striker);
     const otherBatterName = isNonStrikerSlot ? match.striker.name : match.nonStriker.name;
     if (!newBat || newBat === normTeam(otherBatterName)) { showAlert('Please select or type a valid new Batsman!'); return; }
     saveStateForUndo(`New Batter: ${newBat}`, 'newBatter', tempSetup.outBatterSlot);
-    if (isNonStrikerSlot) { match.nonStriker = { name: newBat, runs: 0, balls: 0, fours: 0, sixes: 0 }; }
-    else { match.striker = { name: newBat, runs: 0, balls: 0, fours: 0, sixes: 0 }; }
+    const prevStats = match.battingStats[newBat];
+    const isReturning = !!(prevStats && !prevStats.out && prevStats.retiredHurt);
+    const incomingObj = isReturning
+      ? { name: newBat, runs: prevStats.runs || 0, balls: prevStats.balls || 0, fours: prevStats.fours || 0, sixes: prevStats.sixes || 0 }
+      : { name: newBat, runs: 0, balls: 0, fours: 0, sixes: 0 };
+    if (isNonStrikerSlot) { match.nonStriker = incomingObj; }
+    else { match.striker = incomingObj; }
     tempSetup.outBatterSlot = 'striker';
-    updatePlayerStat(newBat, 'batting'); activeModal.value = ''; const ph = loadNormalizedPlayerHistory()[normalizePlayerKey(newBat)];
-    const statStr = ph ? `${ph.runs}R | ${ph.wickets}W` : 'NEW BATTER';
-    playerProfilePopup.type = 'BATSMAN'; playerProfilePopup.name = newBat; playerProfilePopup.role = 'NEW BATTER IN'; playerProfilePopup.stats = statStr; playerProfilePopup.show = true; syncDataToOverlay(true);
-    announceLiveEvent(`New Batsman In: ${newBat} (${statStr})`); setTimeout(() => { playerProfilePopup.show = false; syncDataToOverlay(true); }, 8000); checkOverComplete(); }; const startNewOver = () => {
+    updatePlayerStat(newBat, 'batting');
+    if (match.battingStats[newBat]) {
+      match.battingStats[newBat].retiredHurt = false;
+      match.battingStats[newBat].dismissal = '';
+    }
+    activeModal.value = ''; const ph = loadNormalizedPlayerHistory()[normalizePlayerKey(newBat)];
+    const statStr = isReturning ? `RESUMING ${incomingObj.runs}(${incomingObj.balls})` : (ph ? `${ph.runs}R | ${ph.wickets}W` : 'NEW BATTER');
+    playerProfilePopup.type = 'BATSMAN'; playerProfilePopup.name = newBat; playerProfilePopup.role = isReturning ? 'BATTER RETURNS' : 'NEW BATTER IN'; playerProfilePopup.stats = statStr; playerProfilePopup.show = true; syncDataToOverlay(true);
+    announceLiveEvent(`${isReturning ? 'Batsman Returns (Retired Hurt)' : 'New Batsman In'}: ${newBat} (${statStr})`); setTimeout(() => { playerProfilePopup.show = false; syncDataToOverlay(true); }, 8000); checkOverComplete(); }; const startNewOver = () => {
     const newBowl = ensurePlayerInTeamSquad(match.bowlingTeam, tempSetup.bowler); if (!newBowl || newBowl === normTeam(match.bowler.name)) { showAlert('একই বোলার টানা ২ ওভার বল করতে পারবে না! (No Double Bowling)');
     return; } saveStateForUndo(`New Bowler: ${newBowl}`, 'newBowler'); if(match.bowler.name) match.prevBowlerName = match.bowler.name; const prevStats = match.bowlingStats[newBowl] || { runs:0, wickets:0, overs:0, balls:0, maidens:0, wd:0, nb:0 };
     match.bowler = { name: newBowl, ...prevStats }; activeModal.value = ''; const ph = loadNormalizedPlayerHistory()[normalizePlayerKey(newBowl)]; const statStr = ph ? `${ph.wickets}W | ${ph.runs}R` : 'NEW BOWLER';
@@ -1695,7 +1787,7 @@
     const curr = safeStorage.getJSON('cricketCurrentMatch', null); if (curr && curr.match && curr.match.id === deletedId) { safeStorage.removeItem('cricketCurrentMatch'); savedMatchExists.value = false; } } else {
     let playerObj = safeStorage.getJSON('cricketPlayerHistory', {}); delete playerObj[historyList.value[idx].playerKey]; safeStorage.setItem('cricketPlayerHistory', JSON.stringify(playerObj)); historyList.value.splice(idx, 1);
     } }); }; return {
-    appState, overlayScale, savedMatchExists, match, setupData, squads, tempSetup, activeModal, extraType, extraModalTitle, extraModalPrefix, extraRegularOptions, showChartDrawer, chartType, customAlert, customConfirm, executeConfirmAction, outSummaryPopup, playerProfilePopup, overlayInn1Data, overlayInn2Data, activeOverlayScoreData, currentBattingSquad, currentBowlingSquad, availableBatsmen, availableBowlersXI, fieldingSquadList, isDuplicate, loadTeamMemory, goToSquads, validateAndGoToOpening, resumeMatch, startMatch, startNewMatchInit, copyOverlayUrl, showGraphicOnLive, pushChartToLive, stopLiveGraphic, calculateCRR, calculateEconomy, handleUndo, handleRedo, jumpToHistoryIndex, rotateStrike, startNewOver, addRuns, openExtraModal, handleExtra, handleExtraRunOut, handleWicket, confirmWicketWithFielder, startNewBatter, openChartDrawer, closeChartDrawer, exitMatch, confirmExit, abandonMatch, getDLSParScore, historyType, openHistory, historyList, deleteHistoryItem, resumeHistoryMatch, viewHistoryScorecard, viewPlayerStats, selectedPlayerStats,
+    appState, overlayScale, savedMatchExists, match, setupData, squads, tempSetup, activeModal, extraType, extraModalTitle, extraModalPrefix, extraRegularOptions, showChartDrawer, chartType, customAlert, customConfirm, executeConfirmAction, outSummaryPopup, playerProfilePopup, overlayInn1Data, overlayInn2Data, activeOverlayScoreData, currentBattingSquad, currentBowlingSquad, availableBatsmen, availableBowlersXI, fieldingSquadList, isDuplicate, loadTeamMemory, goToSquads, validateAndGoToOpening, resumeMatch, startMatch, startNewMatchInit, copyOverlayUrl, showGraphicOnLive, pushChartToLive, stopLiveGraphic, calculateCRR, calculateEconomy, handleUndo, handleRedo, jumpToHistoryIndex, rotateStrike, openRetiredHurtModal, confirmRetiredHurt, startNewOver, addRuns, openExtraModal, handleExtra, handleExtraRunOut, handleWicket, confirmWicketWithFielder, startNewBatter, openChartDrawer, closeChartDrawer, exitMatch, confirmExit, abandonMatch, getDLSParScore, historyType, openHistory, historyList, deleteHistoryItem, resumeHistoryMatch, viewHistoryScorecard, viewPlayerStats, selectedPlayerStats,
     koData, koTournaments, activeKoId, koViewMode, openKnockoutHub, startNewKoSetup, openKoTournament, deleteKoTournament, getKoStats,
     grpData, grpTournaments, activeGrpId, grpViewMode, grpTab, openGroupHub, startNewGrpSetup, openGrpTournament, deleteGrpTournament, getGrpStats,
     activeTourneyMatch, tourneyWinnerSelect, setKoTeamCount, generateKoFixtures, resetKoTournament, saveKoState, initGroupSetupTeams, groupPlayoffPathText, getSortedGroupTeams, syncGroupPlayoffBracket, startGroupTournamentNow, resetGroupTournamentNow, saveGrpState, launchTournamentMatch,
